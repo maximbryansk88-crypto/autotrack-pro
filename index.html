@@ -79,6 +79,11 @@
   .radio { width:20px; height:20px; border-radius:50%; border:2px solid var(--muted); display:flex; align-items:center; justify-content:center; }
   .storage-option.active .radio { border-color:var(--accent); }
   .storage-option.active .radio::after { content:''; width:10px; height:10px; background:var(--accent); border-radius:50%; }
+  
+  /* Стили для списка профилей */
+  .profile-item { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .profile-btn { flex: 1; margin-right: 10px; margin-top: 0; }
+  .delete-profile-btn { width: 44px; height: 44px; padding: 0; margin: 0; background: var(--danger); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
 </style>
 </head>
 <body>
@@ -104,7 +109,6 @@
       <h1 id="currentCarName">Машина</h1>
       <div class="user-badge" onclick="showAuth()">👤 <span id="currentUserName">User</span></div>
     </div>
-    <!-- КНОПКА НАСТРОЕК С ID -->
     <button id="settingsBtn" class="small secondary" onclick="toggleSettings()">⚙️</button>
   </header>
 
@@ -241,7 +245,6 @@
     <div id="expensesList"></div>
   </div>
 
-  <!-- ПАНЕЛЬ НАСТРОЕК -->
   <div id="settingsPanel" class="card" style="display:none;">
     <h2>Настройки</h2>
     
@@ -398,17 +401,48 @@
   function renderProfiles() {
     const list = document.getElementById('profileList');
     const users = Object.keys(db);
-    if(users.length === 0) { list.innerHTML = '<div class="empty">Создайте первый профиль</div>'; return; }
-    list.innerHTML = users.map(u => `<button class="secondary" onclick="login('${u}')">👤 ${u}</button>`).join('');
+    if(users.length === 0) { 
+        list.innerHTML = '<div class="empty">Нет профилей. Создайте первый ниже 👇</div>'; 
+        return; 
+    }
+    
+    // Генерируем список профилей с кнопками удаления
+    list.innerHTML = users.map(u => `
+      <div class="profile-item">
+        <button class="secondary profile-btn" onclick="login('${u}')">👤 ${u}</button>
+        <button class="delete-profile-btn" onclick="deleteProfile('${u}')">✕</button>
+      </div>
+    `).join('');
   }
 
   function createProfile() {
-    const name = document.getElementById('newProfileName').value.trim();
-    if(!name || db[name]) return alert('Имя занято или пустое');
+    const nameInput = document.getElementById('newProfileName');
+    const name = nameInput.value.trim();
+    
+    if(!name) {
+        alert('Пожалуйста, введите имя!');
+        return;
+    }
+    
+    if (db[name]) {
+        alert('Профиль с таким именем уже существует!');
+        return;
+    }
+    
     db[name] = { cars: [] };
     saveDB();
-    document.getElementById('newProfileName').value = '';
+    
+    nameInput.value = '';
     renderProfiles();
+    login(name);
+  }
+
+  function deleteProfile(name) {
+    if(confirm(`Вы уверены, что хотите удалить профиль "${name}" и все его данные? Это действие нельзя отменить.`)) {
+        delete db[name];
+        saveDB();
+        renderProfiles();
+    }
   }
 
   function login(name) {
@@ -711,10 +745,8 @@
     }).join('');
   }
 
-  // --- FIX FOR SETTINGS BUTTON ---
   function toggleSettings() {
     const p = document.getElementById('settingsPanel');
-    // Принудительно переключаем видимость
     if (p.style.display === 'none' || p.style.display === '') {
         p.style.display = 'block';
     } else {
