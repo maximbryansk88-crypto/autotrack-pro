@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#1a1a1a">
 <link rel="manifest" href="manifest.json">
 <title>AutoTrack Pro</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <style>
   :root {
     --bg: #121212;
@@ -27,36 +28,28 @@
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); min-height:100vh; padding-bottom:80px; }
-  .container { max-width:600px; margin:0 auto; }
   .view { display: none; animation: fadeIn 0.3s; }
   .view.active { display: block; }
   @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.85; } }
 
-  /* ШАПКА */
   .app-header { background:var(--card); padding:12px 16px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); position:sticky; top:0; z-index:100; }
   .app-header-title { font-size:20px; font-weight:600; }
-  .app-header-icons { display:flex; gap:8px; }
-  .icon-btn { background:none; border:none; color:var(--text); font-size:22px; padding:6px 10px; cursor:pointer; width:auto; margin:0; border-radius:50%; position:relative; }
+  .icon-btn { background:none; border:none; color:var(--text); font-size:22px; padding:6px 10px; cursor:pointer; width:auto; margin:0; border-radius:50%; }
   .icon-btn:hover { background:var(--card-2); }
 
-  /* ВЫПАДАЮЩЕЕ МЕНЮ */
   .dropdown-menu { position:absolute; top:50px; right:10px; background:var(--card-2); border:1px solid var(--border); border-radius:12px; padding:8px 0; min-width:240px; box-shadow:0 8px 24px rgba(0,0,0,0.5); z-index:200; display:none; }
   .dropdown-menu.show { display:block; }
-  .dropdown-item { padding:12px 20px; cursor:pointer; display:flex; align-items:center; gap:12px; font-size:14px; color:var(--text); transition:background 0.2s; }
+  .dropdown-item { padding:12px 20px; cursor:pointer; display:flex; align-items:center; gap:12px; font-size:14px; color:var(--text); }
   .dropdown-item:hover { background:var(--card-3); }
   .dropdown-item.danger { color:var(--danger); }
   .dropdown-divider { height:1px; background:var(--border); margin:6px 0; }
 
-  /* КАРТОЧКА МАШИНЫ */
   .car-header-card { background:var(--card); padding:20px 16px; display:flex; align-items:center; gap:16px; border-bottom:1px solid var(--border); }
-  .car-logo-circle { width:72px; height:72px; border-radius:50%; background:var(--card-2); display:flex; align-items:center; justify-content:center; flex-shrink:0; border:2px solid var(--border); overflow:hidden; }
-  .car-logo-circle .car-logo { border:none; box-shadow:none; }
+  .car-logo-circle { width:72px; height:72px; border-radius:50%; background:var(--card-2); display:flex; align-items:center; justify-content:center; flex-shrink:0; border:2px solid var(--border); }
   .car-info { flex:1; }
   .car-info-name { font-size:22px; font-weight:700; margin-bottom:4px; }
   .car-info-sub { font-size:14px; color:var(--text-secondary); }
 
-  /* СТАТИСТИКА */
   .stats-row { display:grid; grid-template-columns:1fr 1fr; background:var(--card); border-bottom:1px solid var(--border); }
   .stat-item { padding:16px; display:flex; align-items:center; gap:12px; border-right:1px solid var(--border); }
   .stat-item:last-child { border-right:none; }
@@ -66,35 +59,30 @@
   .stat-value span { font-size:14px; font-weight:400; color:var(--text-secondary); }
   .stat-sub { font-size:12px; color:var(--text-secondary); margin-top:2px; }
 
-  /* ПЕРЕКЛЮЧАТЕЛЬ БЕНЗИН/ГАЗ */
   .fuel-tabs { display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:12px 16px; background:var(--card); border-bottom:1px solid var(--border); }
-  .fuel-tab { padding:12px; background:var(--card-2); border:none; border-radius:8px; color:var(--text-secondary); font-size:14px; font-weight:600; text-transform:uppercase; letter-spacing:0.5px; cursor:pointer; transition:all 0.2s; text-align:center; }
+  .fuel-tab { padding:12px; background:var(--card-2); border:none; border-radius:8px; color:var(--text-secondary); font-size:14px; font-weight:600; text-transform:uppercase; cursor:pointer; }
   .fuel-tab.active-petrol { background:var(--petrol); color:#000; }
   .fuel-tab.active-gas { background:var(--gas); color:#000; }
 
-  /* ЗАГОЛОВОК СЕКЦИИ */
   .section-header { display:flex; justify-content:space-between; align-items:center; padding:16px; background:var(--card); border-bottom:1px solid var(--border); }
   .section-title { font-size:16px; font-weight:600; }
   .section-btn { background:transparent; border:1px solid var(--text-secondary); color:var(--text-secondary); padding:6px 14px; border-radius:20px; font-size:12px; font-weight:600; cursor:pointer; width:auto; margin:0; }
 
-  /* СПИСОК СОБЫТИЙ */
   .events-list { background:var(--bg); }
   .event-item { display:flex; align-items:flex-start; gap:12px; padding:14px 16px; background:var(--card); border-bottom:1px solid var(--border); position:relative; }
   .event-item::before { content:''; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--border); }
   .event-item.petrol::before { background:var(--petrol); }
   .event-item.gas::before { background:var(--gas); }
-  .event-item.mileage::before { background:var(--accent); }
   .event-item.service::before { background:var(--purple); }
-  .event-icon { font-size:24px; width:32px; text-align:center; flex-shrink:0; margin-top:2px; }
+  .event-icon { font-size:24px; width:32px; text-align:center; flex-shrink:0; }
   .event-content { flex:1; min-width:0; }
   .event-mileage { font-size:12px; color:var(--text-muted); margin-bottom:2px; }
   .event-title { font-size:16px; font-weight:600; margin-bottom:4px; }
   .event-details { font-size:13px; color:var(--text-secondary); line-height:1.4; }
-  .event-badges { display:flex; gap:8px; flex-shrink:0; margin-top:4px; flex-wrap:wrap; justify-content:flex-end; }
-  .event-badge { background:var(--card-3); color:var(--text); padding:4px 10px; border-radius:12px; font-size:12px; font-weight:500; white-space:nowrap; }
+  .event-badges { display:flex; gap:8px; flex-shrink:0; flex-wrap:wrap; justify-content:flex-end; }
+  .event-badge { background:var(--card-3); color:var(--text); padding:4px 10px; border-radius:12px; font-size:12px; font-weight:500; }
   .event-date { background:var(--card-3); color:var(--text-secondary); padding:4px 10px; border-radius:12px; font-size:12px; }
 
-  /* ФОРМЫ */
   .form-card { background:var(--card); padding:16px; margin:16px; border-radius:12px; }
   .form-card h2 { margin:0 0 16px; font-size:18px; }
   .form-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px; }
@@ -103,25 +91,41 @@
   .form-group input, .form-group select { width:100%; padding:12px; background:var(--card-2); border:1px solid var(--border); border-radius:8px; color:var(--text); font-size:16px; font-family:inherit; }
   .form-group input:focus, .form-group select:focus { outline:none; border-color:var(--accent); }
   .btn-primary { width:100%; background:var(--accent); color:#000; border:none; padding:14px; border-radius:8px; font-size:16px; font-weight:600; cursor:pointer; margin-top:12px; }
-  .btn-primary:active { opacity:0.8; }
   .btn-secondary { background:var(--card-2); color:var(--text); border:1px solid var(--border); }
 
-  /* МОДАЛЬНЫЕ ОКНА */
   .modal-overlay { position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.8); display:none; align-items:center; justify-content:center; z-index:1000; padding:20px; }
   .modal-overlay.active { display:flex; }
   .modal-content { background:var(--card); border-radius:12px; padding:20px; width:100%; max-width:500px; max-height:85vh; overflow-y:auto; }
   .modal-content h3 { margin:0 0 16px; font-size:18px; }
   .modal-close { float:right; background:var(--danger); color:white; width:30px; height:30px; border-radius:50%; border:none; font-size:14px; cursor:pointer; }
 
-  /* НИЖНЕЕ МЕНЮ */
   .bottom-nav { position:fixed; bottom:0; left:0; right:0; background:var(--card); border-top:1px solid var(--border); display:grid; grid-template-columns:repeat(5,1fr); z-index:100; padding:8px 0; }
-  .nav-item { display:flex; flex-direction:column; align-items:center; gap:4px; padding:8px 4px; cursor:pointer; color:var(--text-muted); transition:color 0.2s; background:none; border:none; width:100%; }
+  .nav-item { display:flex; flex-direction:column; align-items:center; gap:4px; padding:8px 4px; cursor:pointer; color:var(--text-muted); background:none; border:none; width:100%; }
   .nav-item.active { color:var(--accent); }
   .nav-icon { font-size:22px; }
   .nav-label { font-size:10px; font-weight:500; }
 
-  /* УТИЛИТЫ */
-  .hidden { display:none !important; }
+  /* === АНАЛИТИКА === */
+  .analytics-filters { background:var(--card); padding:12px 16px; border-bottom:1px solid var(--border); display:flex; gap:8px; overflow-x:auto; }
+  .filter-chip { padding:8px 14px; background:var(--card-2); border:1px solid var(--border); border-radius:20px; font-size:12px; color:var(--text-secondary); cursor:pointer; white-space:nowrap; }
+  .filter-chip.active { background:var(--accent); color:#000; border-color:var(--accent); }
+
+  .stats-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; padding:12px 16px; }
+  .stat-card { background:var(--card); border-radius:12px; padding:14px; border:1px solid var(--border); }
+  .stat-card-label { font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px; display:flex; align-items:center; gap:6px; }
+  .stat-card-value { font-size:22px; font-weight:700; color:var(--text); }
+  .stat-card-sub { font-size:11px; color:var(--text-secondary); margin-top:4px; }
+
+  .chart-card { background:var(--card); border-radius:12px; padding:16px; margin:12px 16px; border:1px solid var(--border); }
+  .chart-card h3 { margin:0 0 12px; font-size:15px; font-weight:600; display:flex; align-items:center; gap:8px; }
+  .chart-container { position:relative; height:220px; }
+  .chart-container.small { height:180px; }
+
+  .summary-row { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; padding:0 16px 12px; }
+  .summary-item { background:var(--card); border-radius:10px; padding:10px; text-align:center; border:1px solid var(--border); }
+  .summary-item-value { font-size:16px; font-weight:700; color:var(--accent); }
+  .summary-item-label { font-size:10px; color:var(--text-muted); margin-top:2px; }
+
   .empty-state { padding:40px 20px; text-align:center; color:var(--text-muted); }
   .status-toast { position:fixed; bottom:90px; left:50%; transform:translateX(-50%); background:var(--card-2); color:var(--text); padding:10px 20px; border-radius:20px; font-size:13px; box-shadow:0 4px 12px rgba(0,0,0,0.5); z-index:300; opacity:0; transition:opacity 0.3s; pointer-events:none; }
   .status-toast.show { opacity:1; }
@@ -129,7 +133,7 @@
 </head>
 <body>
 
-<!-- VIEW: AUTH -->
+<!-- AUTH -->
 <div id="authView" class="view active">
   <div style="padding:40px 20px; text-align:center;">
     <h1 style="font-size:32px; margin-bottom:8px;">🚗 AutoTrack</h1>
@@ -137,23 +141,19 @@
     <div id="profileList" style="margin-bottom:32px;"></div>
     <div class="form-card" style="text-align:left;">
       <h2>Новый профиль</h2>
-      <div class="form-group">
-        <input type="text" id="newProfileName" placeholder="Имя">
-      </div>
+      <div class="form-group"><input type="text" id="newProfileName" placeholder="Имя"></div>
       <button class="btn-primary" onclick="createProfile()">Создать</button>
     </div>
   </div>
 </div>
 
-<!-- VIEW: APP -->
+<!-- APP -->
 <div id="appView" class="view">
-  <!-- ШАПКА С МЕНЮ -->
   <div class="app-header">
     <div class="app-header-title" id="headerTitle">Моя машина</div>
-    <div class="app-header-icons">
+    <div style="display:flex; gap:8px;">
       <button class="icon-btn" onclick="showNotifications()">🔔</button>
       <button class="icon-btn" onclick="toggleDropdown()">⋮</button>
-      <!-- ВЫПАДАЮЩЕЕ МЕНЮ -->
       <div class="dropdown-menu" id="dropdownMenu">
         <div class="dropdown-item" onclick="exportToFile()">📤 Экспорт в файл</div>
         <div class="dropdown-item" onclick="document.getElementById('importFile').click()">📥 Импорт из файла</div>
@@ -171,18 +171,14 @@
     </div>
   </div>
 
-  <!-- КАРТОЧКА МАШИНЫ -->
   <div class="car-header-card">
-    <div class="car-logo-circle">
-      <div class="car-logo logo-md" id="headerLogo" style="width:60px;height:60px;font-size:18px;"></div>
-    </div>
+    <div class="car-logo-circle"><div class="car-logo logo-md" id="headerLogo" style="width:60px;height:60px;font-size:18px;"></div></div>
     <div class="car-info">
       <div class="car-info-name" id="currentCarName">LADA Vesta</div>
       <div class="car-info-sub" id="carInfoSub">Газ + Бензин</div>
     </div>
   </div>
 
-  <!-- СТАТИСТИКА -->
   <div class="stats-row">
     <div class="stat-item">
       <div class="stat-icon">⛽</div>
@@ -200,23 +196,19 @@
     </div>
   </div>
 
-  <!-- ПЕРЕКЛЮЧАТЕЛЬ БЕНЗИН/ГАЗ -->
   <div class="fuel-tabs">
     <button class="fuel-tab active-petrol" id="btnPetrol" onclick="switchTank('petrol')">Бензин</button>
     <button class="fuel-tab" id="btnGas" onclick="switchTank('gas')">Газ</button>
   </div>
 
-  <!-- ЗАГОЛОВОК СОБЫТИЙ -->
   <div class="section-header">
     <div class="section-title">Последние события</div>
     <button class="section-btn" onclick="showAllEvents()">ВСЕ СОБЫТИЯ</button>
   </div>
-
-  <!-- СПИСОК СОБЫТИЙ -->
   <div class="events-list" id="eventsList"></div>
 </div>
 
-<!-- VIEW: ЗАПРАВКА -->
+<!-- FUEL VIEW -->
 <div id="fuelView" class="view">
   <div class="app-header">
     <div class="app-header-title">Новая заправка</div>
@@ -224,10 +216,7 @@
   </div>
   <div class="form-card">
     <form id="expenseForm">
-      <div class="form-group">
-        <label>Дата</label>
-        <input type="date" id="date" required>
-      </div>
+      <div class="form-group"><label>Дата</label><input type="date" id="date" required></div>
       <div class="fuel-tabs" style="padding:0; margin-bottom:12px;">
         <button type="button" class="fuel-tab active-petrol" id="formBtnPetrol" onclick="switchFormTank('petrol')">Бензин</button>
         <button type="button" class="fuel-tab" id="formBtnGas" onclick="switchFormTank('gas')">Газ</button>
@@ -244,40 +233,22 @@
         </select>
       </div>
       <div class="form-row">
-        <div class="form-group">
-          <label>Литры</label>
-          <input type="number" id="liters" step="0.01" placeholder="0.00" oninput="calcAmountFromLiters()">
-        </div>
-        <div class="form-group">
-          <label>Цена за литр</label>
-          <input type="number" id="pricePerLiter" step="0.01" placeholder="0.00" oninput="calcAmountFromLiters()">
-        </div>
+        <div class="form-group"><label>Литры</label><input type="number" id="liters" step="0.01" placeholder="0.00" oninput="calcAmountFromLiters()"></div>
+        <div class="form-group"><label>Цена за литр</label><input type="number" id="pricePerLiter" step="0.01" placeholder="0.00" oninput="calcAmountFromLiters()"></div>
       </div>
-      <div class="form-group">
-        <label>Сумма (₽)</label>
-        <input type="number" id="amount" step="0.01" placeholder="0.00" required>
-      </div>
-      <div class="form-group">
-        <label>Пробег (км)</label>
-        <input type="number" id="mileage" placeholder="Опц.">
-      </div>
-      <div class="form-group" style="display:flex; align-items:center; gap:12px; padding:12px; background:rgba(255,183,77,0.1); border:1px solid var(--petrol); border-radius:8px; cursor:pointer;" id="fullTankCheck" onclick="toggleFullTankCheck()">
+      <div class="form-group"><label>Сумма (₽)</label><input type="number" id="amount" step="0.01" placeholder="0.00" required></div>
+      <div class="form-group"><label>Пробег (км)</label><input type="number" id="mileage" placeholder="Опц."></div>
+      <div class="form-group" style="display:flex; align-items:center; gap:12px; padding:12px; background:rgba(255,183,77,0.1); border:1px solid var(--petrol); border-radius:8px; cursor:pointer;" onclick="toggleFullTankCheck()">
         <div style="width:20px; height:20px; border:2px solid var(--petrol); border-radius:4px; display:flex; align-items:center; justify-content:center; font-weight:900;" id="fullTankBox"></div>
-        <div>
-          <div style="font-weight:600; color:var(--petrol);">Полный бак</div>
-          <div style="font-size:11px; color:var(--text-secondary);">Бак заправлен доверху</div>
-        </div>
+        <div><div style="font-weight:600; color:var(--petrol);">Полный бак</div><div style="font-size:11px; color:var(--text-secondary);">Бак заправлен доверху</div></div>
       </div>
-      <div class="form-group">
-        <label>Описание</label>
-        <input type="text" id="description" placeholder="Опц.">
-      </div>
+      <div class="form-group"><label>Описание</label><input type="text" id="description" placeholder="Опц."></div>
       <button type="submit" class="btn-primary">Сохранить</button>
     </form>
   </div>
 </div>
 
-<!-- VIEW: СЕРВИС -->
+<!-- SERVICE VIEW -->
 <div id="serviceView" class="view">
   <div class="app-header">
     <div class="app-header-title">Сервис</div>
@@ -290,16 +261,59 @@
   <div id="serviceList" class="events-list"></div>
 </div>
 
-<!-- VIEW: АНАЛИТИКА -->
+<!-- ANALYTICS VIEW -->
 <div id="analyticsView" class="view">
   <div class="app-header">
-    <div class="app-header-title">Аналитика</div>
+    <div class="app-header-title">📊 Аналитика</div>
     <button class="icon-btn" onclick="showAppView()">✕</button>
   </div>
-  <div id="analyticsContent" style="padding:16px;"></div>
+
+  <!-- Фильтры -->
+  <div class="analytics-filters">
+    <div class="filter-chip active" data-period="all" onclick="setAnalyticsPeriod('all', this)">Всё время</div>
+    <div class="filter-chip" data-period="month" onclick="setAnalyticsPeriod('month', this)">Месяц</div>
+    <div class="filter-chip" data-period="3months" onclick="setAnalyticsPeriod('3months', this)">3 месяца</div>
+    <div class="filter-chip" data-period="year" onclick="setAnalyticsPeriod('year', this)">Год</div>
+  </div>
+
+  <div class="analytics-filters">
+    <div class="filter-chip active" data-fuel="all" onclick="setAnalyticsFuel('all', this)">Всё топливо</div>
+    <div class="filter-chip" data-fuel="petrol" onclick="setAnalyticsFuel('petrol', this)">⛽ Бензин</div>
+    <div class="filter-chip" data-fuel="gas" onclick="setAnalyticsFuel('gas', this)">💨 Газ</div>
+  </div>
+
+  <!-- Сводка -->
+  <div class="stats-grid" id="analyticsStats"></div>
+
+  <!-- Summary row -->
+  <div class="summary-row" id="analyticsSummary"></div>
+
+  <!-- График расхода -->
+  <div class="chart-card">
+    <h3>📈 Расход по заправкам</h3>
+    <div class="chart-container"><canvas id="consumptionChart"></canvas></div>
+  </div>
+
+  <!-- Круговая диаграмма -->
+  <div class="chart-card">
+    <h3>🥧 Распределение трат</h3>
+    <div class="chart-container small"><canvas id="pieChart"></canvas></div>
+  </div>
+
+  <!-- Пробег по месяцам -->
+  <div class="chart-card">
+    <h3>📊 Пробег и расходы по месяцам</h3>
+    <div class="chart-container"><canvas id="monthlyChart"></canvas></div>
+  </div>
+
+  <!-- Динамика расхода -->
+  <div class="chart-card">
+    <h3>📉 Динамика расхода (л/100км)</h3>
+    <div class="chart-container"><canvas id="trendChart"></canvas></div>
+  </div>
 </div>
 
-<!-- VIEW: ДРУГОЕ -->
+<!-- OTHER VIEW -->
 <div id="otherView" class="view">
   <div class="app-header">
     <div class="app-header-title">Другие расходы</div>
@@ -315,80 +329,52 @@
         <option value="other">📦 Прочее</option>
       </select>
     </div>
-    <div class="form-group">
-      <label>Сумма (₽)</label>
-      <input type="number" id="otherAmount" step="0.01" placeholder="0.00">
-    </div>
-    <div class="form-group">
-      <label>Описание</label>
-      <input type="text" id="otherDescription" placeholder="Например: Замена масла">
-    </div>
+    <div class="form-group"><label>Сумма (₽)</label><input type="number" id="otherAmount" step="0.01" placeholder="0.00"></div>
+    <div class="form-group"><label>Описание</label><input type="text" id="otherDescription" placeholder="Например: Замена масла"></div>
     <button class="btn-primary" onclick="addOtherExpense()">Сохранить</button>
   </div>
   <div id="otherList" class="events-list"></div>
 </div>
 
-<!-- VIEW: НАПОМИНАНИЯ -->
+<!-- REMINDERS VIEW -->
 <div id="remindersView" class="view">
   <div class="app-header">
     <div class="app-header-title">Напоминания</div>
     <button class="icon-btn" onclick="showAppView()">✕</button>
   </div>
+  <div class="section-header">
+    <div class="section-title">ТО</div>
+    <button class="section-btn" onclick="openAddServiceModal()">+ ДОБАВИТЬ</button>
+  </div>
   <div id="remindersList" class="events-list"></div>
 </div>
 
-<!-- МОДАЛЬНОЕ ОКНО: ДОБАВИТЬ ТО -->
+<!-- MODAL: SERVICE -->
 <div id="addServiceModal" class="modal-overlay">
   <div class="modal-content">
     <button class="modal-close" onclick="closeAddServiceModal()">✕</button>
     <h3>Добавить напоминание</h3>
-    <div class="form-group">
-      <label>Название</label>
-      <input type="text" id="newServiceName" placeholder="Например: Замена масла">
-    </div>
-    <div class="form-group">
-      <label>Интервал (км)</label>
-      <input type="number" id="newServiceInterval" placeholder="10000">
-    </div>
-    <div class="form-group">
-      <label>Последняя замена (км)</label>
-      <input type="number" id="newServiceLastMileage" placeholder="100000">
-    </div>
+    <div class="form-group"><label>Название</label><input type="text" id="newServiceName" placeholder="Например: Замена масла"></div>
+    <div class="form-group"><label>Интервал (км)</label><input type="number" id="newServiceInterval" placeholder="10000"></div>
+    <div class="form-group"><label>Последняя замена (км)</label><input type="number" id="newServiceLastMileage" placeholder="100000"></div>
     <button class="btn-primary" onclick="saveNewService()">Сохранить</button>
   </div>
 </div>
 
-<!-- НИЖНЕЕ МЕНЮ -->
+<!-- BOTTOM NAV -->
 <div class="bottom-nav" id="bottomNav" style="display:none;">
-  <button class="nav-item active" onclick="switchView('fuel', this)">
-    <div class="nav-icon">⛽</div>
-    <div class="nav-label">Заправка</div>
-  </button>
-  <button class="nav-item" onclick="switchView('service', this)">
-    <div class="nav-icon">🔧</div>
-    <div class="nav-label">Сервис</div>
-  </button>
-  <button class="nav-item" onclick="switchView('analytics', this)">
-    <div class="nav-icon">📊</div>
-    <div class="nav-label">Аналитика</div>
-  </button>
-  <button class="nav-item" onclick="switchView('other', this)">
-    <div class="nav-icon">💳</div>
-    <div class="nav-label">Другое</div>
-  </button>
-  <button class="nav-item" onclick="switchView('reminders', this)">
-    <div class="nav-icon">🔔</div>
-    <div class="nav-label">Напоминания</div>
-  </button>
+  <button class="nav-item active" onclick="switchView('fuel', this)"><div class="nav-icon">⛽</div><div class="nav-label">Заправка</div></button>
+  <button class="nav-item" onclick="switchView('service', this)"><div class="nav-icon">🔧</div><div class="nav-label">Сервис</div></button>
+  <button class="nav-item" onclick="switchView('analytics', this)"><div class="nav-icon">📊</div><div class="nav-label">Аналитика</div></button>
+  <button class="nav-item" onclick="switchView('other', this)"><div class="nav-icon">💳</div><div class="nav-label">Другое</div></button>
+  <button class="nav-item" onclick="switchView('reminders', this)"><div class="nav-icon">🔔</div><div class="nav-label">Напоминания</div></button>
 </div>
 
-<!-- TOAST -->
 <div class="status-toast" id="statusToast"></div>
 
 <script>
   const CLOUD_URL = 'ВСТАВЬТЕ_СЮДА_ВАШ_URL';
   const FUEL_TYPES = {'92':'АИ-92','95':'АИ-95','98':'АИ-98','dt':'ДТ','propane':'Пропан','methane':'Метан'};
-  
   const CAR_DB = {
     'lada': { name:'LADA', bg:'#8a9aa8', fg:'#1e293b', t:'LADA', models:['Vesta','Granta','Niva'] },
     'toyota': { name:'Toyota', bg:'#eb0a1e', fg:'#fff', t:'T', models:['Camry','RAV4'] },
@@ -401,13 +387,15 @@
   let currentCarId = null;
   let activeTank = 'petrol';
   let isFullTank = false;
+  let analyticsPeriod = 'all';
+  let analyticsFuel = 'all';
+  let charts = {};
 
   function saveDB() { localStorage.setItem('autotrack_db', JSON.stringify(db)); }
 
-  function showToast(msg, color='var(--accent-2)') {
+  function showToast(msg) {
     const t = document.getElementById('statusToast');
     t.textContent = msg;
-    t.style.background = color === 'var(--accent-2)' ? 'var(--card-2)' : color;
     t.classList.add('show');
     setTimeout(() => t.classList.remove('show'), 3000);
   }
@@ -417,31 +405,19 @@
     document.getElementById('date').valueAsDate = new Date();
   }
 
-  // === ВЫПАДАЮЩЕЕ МЕНЮ ===
-  function toggleDropdown() {
-    const menu = document.getElementById('dropdownMenu');
-    menu.classList.toggle('show');
-  }
-
-  // Закрыть меню при клике вне
+  function toggleDropdown() { document.getElementById('dropdownMenu').classList.toggle('show'); }
   document.addEventListener('click', (e) => {
     const menu = document.getElementById('dropdownMenu');
-    if (!e.target.closest('.icon-btn') && !e.target.closest('.dropdown-menu')) {
-      menu.classList.remove('show');
-    }
+    if (!e.target.closest('.icon-btn') && !e.target.closest('.dropdown-menu')) menu.classList.remove('show');
   });
 
-  // === ЭКСПОРТ/ИМПОРТ ===
   function exportToFile() {
     toggleDropdown();
-    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(db));
     const a = document.createElement('a');
-    a.href = dataStr;
+    a.href = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(db));
     a.download = `autotrack_${currentUser}_${new Date().toISOString().slice(0,10)}.json`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    showToast('💾 Файл сохранён', 'var(--accent-2)');
+    document.body.appendChild(a); a.click(); a.remove();
+    showToast('💾 Файл сохранён');
   }
 
   function importFromFile(event) {
@@ -451,71 +427,51 @@
     reader.onload = e => {
       try {
         const d = JSON.parse(e.target.result);
-        if (d[currentUser] && confirm(`Заменить данные профиля "${currentUser}" данными из файла?`)) {
+        if (d[currentUser] && confirm(`Заменить данные профиля "${currentUser}"?`)) {
           db[currentUser] = d[currentUser];
           saveDB();
           renderApp();
-          showToast('✅ Данные восстановлены', 'var(--accent-2)');
-        } else if (!d[currentUser]) {
-          alert('В файле нет данных для текущего профиля: ' + currentUser);
+          showToast('✅ Данные восстановлены');
         }
-      } catch(err) {
-        alert('Ошибка файла: ' + err.message);
-      }
+      } catch(err) { alert('Ошибка: ' + err.message); }
     };
     reader.readAsText(file);
     event.target.value = '';
   }
 
-  // === ОБЛАКО ===
   async function syncToCloud() {
     toggleDropdown();
-    if (CLOUD_URL.includes('ВСТАВЬТЕ')) return alert('URL Google таблицы не настроен в коде!');
-    showToast('☁️ Отправка...', 'var(--accent)');
+    if (CLOUD_URL.includes('ВСТАВЬТЕ')) return alert('URL не настроен!');
+    showToast('☁️ Отправка...');
     const car = getCar();
     try {
-      for (const ex of car.expenses) {
-        await fetch(CLOUD_URL, { method:'POST', mode:'no-cors', body: JSON.stringify({...ex, profile: currentUser, carName: car.name}) });
-      }
-      showToast('✅ Загружено в облако', 'var(--accent-2)');
-    } catch(e) {
-      showToast('❌ Ошибка сети', 'var(--danger)');
-    }
+      for (const ex of car.expenses) await fetch(CLOUD_URL, { method:'POST', mode:'no-cors', body: JSON.stringify({...ex, profile: currentUser, carName: car.name}) });
+      showToast('✅ Загружено в облако');
+    } catch(e) { showToast('❌ Ошибка сети'); }
   }
 
   async function syncFromCloud() {
     toggleDropdown();
-    if (CLOUD_URL.includes('ВСТАВЬТЕ')) return alert('URL Google таблицы не настроен в коде!');
-    showToast('📥 Загрузка...', 'var(--accent)');
+    if (CLOUD_URL.includes('ВСТАВЬТЕ')) return alert('URL не настроен!');
+    showToast('📥 Загрузка...');
     try {
       const res = await fetch(CLOUD_URL);
       const data = await res.json();
       const car = getCar();
       const my = data.filter(i => i.profile === currentUser && i.carName === car.name);
-      if (my.length > 0 && confirm(`Найдено ${my.length} записей. Заменить текущие?`)) {
+      if (my.length > 0 && confirm(`Найдено ${my.length} записей. Заменить?`)) {
         car.expenses = my.map(i => ({...i, id: Date.now() + Math.random(), amount: parseFloat(i.amount)}));
-        saveDB();
-        renderApp();
-        showToast('✅ Обновлено из облака', 'var(--accent-2)');
-      } else {
-        showToast('📭 Нет данных в облаке', 'var(--warn)');
-      }
-    } catch(e) {
-      showToast('❌ Ошибка загрузки', 'var(--danger)');
-    }
+        saveDB(); renderApp();
+        showToast('✅ Обновлено из облака');
+      } else showToast('📭 Нет данных');
+    } catch(e) { showToast('❌ Ошибка'); }
   }
 
-  // === ПРОФИЛИ ===
   function renderProfiles() {
     const list = document.getElementById('profileList');
     const users = Object.keys(db);
-    if (users.length === 0) {
-      list.innerHTML = '<div class="empty-state">Нет профилей</div>';
-      return;
-    }
-    list.innerHTML = users.map(u => `
-      <button class="btn-primary btn-secondary" onclick="login('${u}')" style="margin-bottom:10px;">👤 ${u}</button>
-    `).join('');
+    if (users.length === 0) { list.innerHTML = '<div class="empty-state">Нет профилей</div>'; return; }
+    list.innerHTML = users.map(u => `<button class="btn-primary btn-secondary" onclick="login('${u}')" style="margin-bottom:10px;">👤 ${u}</button>`).join('');
   }
 
   function createProfile() {
@@ -531,9 +487,7 @@
 
   function login(name) {
     currentUser = name;
-    if (db[currentUser].cars.length === 0) {
-      addCarInternal('Моя машина', 'lada', 'Vesta');
-    }
+    if (db[currentUser].cars.length === 0) addCarInternal('Моя машина', 'lada', 'Vesta');
     currentCarId = db[currentUser].cars[0].id;
     document.getElementById('authView').classList.remove('active');
     document.getElementById('appView').classList.add('active');
@@ -549,16 +503,12 @@
     renderProfiles();
   }
 
-  // === МАШИНЫ ===
   function addCarInternal(name, makeKey, model) {
     db[currentUser].cars.push({
-      id: Date.now().toString(),
-      name, make: makeKey, model,
+      id: Date.now().toString(), name, make: makeKey, model,
       settings: { petrolTank: 50, gasTank: 50, startMileage: 0 },
       lastFuelTypeByTank: { petrol: '95', gas: 'propane' },
-      services: [],
-      mileageRecords: [],
-      expenses: []
+      services: [], mileageRecords: [], expenses: []
     });
     saveDB();
   }
@@ -574,53 +524,31 @@
     if (gas !== null) car.settings.gasTank = parseFloat(gas) || 0;
     const start = prompt('Начальный пробег (км):', car.settings?.startMileage || 0);
     if (start !== null) car.settings.startMileage = parseFloat(start) || 0;
-    saveDB();
-    renderApp();
-    showToast('⚙️ Настройки сохранены', 'var(--accent-2)');
+    saveDB(); renderApp();
+    showToast('⚙️ Настройки сохранены');
   }
 
   function clearData() {
     document.getElementById('dropdownMenu').classList.remove('show');
-    if (confirm('Удалить все расходы этой машины? Это действие нельзя отменить.')) {
-      const car = getCar();
-      car.expenses = [];
-      saveDB();
-      renderApp();
-      showToast('🗑️ Данные очищены', 'var(--danger)');
+    if (confirm('Удалить все расходы?')) {
+      getCar().expenses = [];
+      saveDB(); renderApp();
+      showToast('🗑️ Данные очищены');
     }
   }
 
-  // === БАК ===
   function switchTank(tank) {
     activeTank = tank;
-    const btnPetrol = document.getElementById('btnPetrol');
-    const btnGas = document.getElementById('btnGas');
-    
-    if (tank === 'petrol') {
-      btnPetrol.classList.add('active-petrol');
-      btnGas.classList.remove('active-gas');
-    } else {
-      btnGas.classList.add('active-gas');
-      btnPetrol.classList.remove('active-petrol');
-    }
+    document.getElementById('btnPetrol').classList.toggle('active-petrol', tank === 'petrol');
+    document.getElementById('btnGas').classList.toggle('active-gas', tank === 'gas');
     renderApp();
   }
 
   function switchFormTank(tank) {
     activeTank = tank;
-    const btnPetrol = document.getElementById('formBtnPetrol');
-    const btnGas = document.getElementById('formBtnGas');
-    const fuelType = document.getElementById('fuelType');
-    
-    if (tank === 'petrol') {
-      btnPetrol.classList.add('active-petrol');
-      btnGas.classList.remove('active-gas');
-      fuelType.value = '95';
-    } else {
-      btnGas.classList.add('active-gas');
-      btnPetrol.classList.remove('active-petrol');
-      fuelType.value = 'propane';
-    }
+    document.getElementById('formBtnPetrol').classList.toggle('active-petrol', tank === 'petrol');
+    document.getElementById('formBtnGas').classList.toggle('active-gas', tank === 'gas');
+    document.getElementById('fuelType').value = tank === 'petrol' ? '95' : 'propane';
     autofillPrice();
   }
 
@@ -636,9 +564,7 @@
     const car = getCar();
     if (!car) return;
     const fuelType = document.getElementById('fuelType').value;
-    const lastFuel = [...car.expenses]
-      .filter(e => e.category === 'fuel' && e.fuelType === fuelType && e.pricePerLiter > 0)
-      .sort((a,b) => b.date.localeCompare(a.date))[0];
+    const lastFuel = [...car.expenses].filter(e => e.category === 'fuel' && e.fuelType === fuelType && e.pricePerLiter > 0).sort((a,b) => b.date.localeCompare(a.date))[0];
     if (lastFuel) {
       document.getElementById('pricePerLiter').value = lastFuel.pricePerLiter;
       calcAmountFromLiters();
@@ -648,37 +574,26 @@
   function calcAmountFromLiters() {
     const liters = parseFloat(document.getElementById('liters').value) || 0;
     const price = parseFloat(document.getElementById('pricePerLiter').value) || 0;
-    if (liters > 0 && price > 0) {
-      document.getElementById('amount').value = (liters * price).toFixed(2);
-    }
+    if (liters > 0 && price > 0) document.getElementById('amount').value = (liters * price).toFixed(2);
   }
 
-  // === ФОРМА ЗАПРАВКИ ===
   document.getElementById('expenseForm')?.addEventListener('submit', function(e) {
     e.preventDefault();
     const car = getCar();
-    const fuelType = document.getElementById('fuelType').value;
-    const liters = parseFloat(document.getElementById('liters').value) || 0;
-    const pricePerLiter = parseFloat(document.getElementById('pricePerLiter').value) || 0;
-    const amount = parseFloat(document.getElementById('amount').value) || 0;
-    const mileage = parseFloat(document.getElementById('mileage').value) || null;
-    
     car.expenses.push({
       id: Date.now(),
       date: document.getElementById('date').value,
       category: 'fuel',
-      fuelType,
-      amount,
-      liters,
-      pricePerLiter,
+      fuelType: document.getElementById('fuelType').value,
+      amount: parseFloat(document.getElementById('amount').value) || 0,
+      liters: parseFloat(document.getElementById('liters').value) || 0,
+      pricePerLiter: parseFloat(document.getElementById('pricePerLiter').value) || 0,
       isFullTank,
-      mileage,
+      mileage: parseFloat(document.getElementById('mileage').value) || null,
       description: document.getElementById('description').value
     });
-    
     if (!car.lastFuelTypeByTank) car.lastFuelTypeByTank = { petrol: '95', gas: 'propane' };
-    car.lastFuelTypeByTank[activeTank] = fuelType;
-    
+    car.lastFuelTypeByTank[activeTank] = document.getElementById('fuelType').value;
     saveDB();
     e.target.reset();
     document.getElementById('date').valueAsDate = new Date();
@@ -686,54 +601,35 @@
     document.getElementById('fullTankBox').innerHTML = '';
     document.getElementById('fullTankBox').style.background = 'transparent';
     showAppView();
-    showToast('✅ Заправка сохранена', 'var(--accent-2)');
+    showToast('✅ Заправка сохранена');
   });
 
   function addOtherExpense() {
     const car = getCar();
-    const category = document.getElementById('otherCategory').value;
     const amount = parseFloat(document.getElementById('otherAmount').value) || 0;
     const description = document.getElementById('otherDescription').value;
-    
     if (!amount || !description) return alert('Заполните сумму и описание!');
-    
     car.expenses.push({
       id: Date.now(),
       date: new Date().toISOString().slice(0,10),
-      category,
-      amount,
-      description,
-      mileage: null
+      category: document.getElementById('otherCategory').value,
+      amount, description, mileage: null
     });
-    
     saveDB();
     document.getElementById('otherAmount').value = '';
     document.getElementById('otherDescription').value = '';
     renderOtherList();
-    showToast('✅ Расход добавлен', 'var(--accent-2)');
+    showToast('✅ Расход добавлен');
   }
 
-  // === НАВИГАЦИЯ ===
   function switchView(view, btn) {
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
     document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-    
-    if (view === 'fuel') {
-      document.getElementById('fuelView').classList.add('active');
-    } else if (view === 'service') {
-      document.getElementById('serviceView').classList.add('active');
-      renderServiceList();
-    } else if (view === 'analytics') {
-      document.getElementById('analyticsView').classList.add('active');
-      renderAnalytics();
-    } else if (view === 'other') {
-      document.getElementById('otherView').classList.add('active');
-      renderOtherList();
-    } else if (view === 'reminders') {
-      document.getElementById('remindersView').classList.add('active');
-      renderReminders();
-    }
-    
+    if (view === 'fuel') document.getElementById('fuelView').classList.add('active');
+    else if (view === 'service') { document.getElementById('serviceView').classList.add('active'); renderServiceList(); }
+    else if (view === 'analytics') { document.getElementById('analyticsView').classList.add('active'); renderAnalytics(); }
+    else if (view === 'other') { document.getElementById('otherView').classList.add('active'); renderOtherList(); }
+    else if (view === 'reminders') { document.getElementById('remindersView').classList.add('active'); renderReminders(); }
     if (btn) btn.classList.add('active');
   }
 
@@ -744,7 +640,6 @@
     renderApp();
   }
 
-  // === РАСЧЁТЫ ===
   function getCurrentMileage(car) {
     const allMileages = [...car.expenses.map(e => e.mileage).filter(m => m), ...(car.mileageRecords || []).map(r => r.mileage)];
     return allMileages.length > 0 ? Math.max(...allMileages) : (car.settings?.startMileage || 0);
@@ -753,18 +648,12 @@
   function calculateFuelLevel(car) {
     const fuelTypeFilter = activeTank === 'petrol' ? ['92','95','98','dt'] : ['propane','methane'];
     const tankSize = activeTank === 'petrol' ? (car.settings?.petrolTank || 50) : (car.settings?.gasTank || 50);
-    
-    const allFuel = car.expenses.filter(e => e.category === 'fuel' && fuelTypeFilter.includes(e.fuelType))
-      .sort((a, b) => (a.mileage || 0) - (b.mileage || 0));
-    
+    const allFuel = car.expenses.filter(e => e.category === 'fuel' && fuelTypeFilter.includes(e.fuelType)).sort((a, b) => (a.mileage || 0) - (b.mileage || 0));
     if (allFuel.length === 0) return { level: 0, percent: 0, tankSize, avgConsumption: 10 };
-    
     const lastFull = [...allFuel].reverse().find(f => f.isFullTank);
     if (!lastFull) return { level: tankSize * 0.5, percent: 50, tankSize, avgConsumption: 10 };
-    
     const prevFull = allFuel.filter(f => f.isFullTank && f.id !== lastFull.id).pop();
     let avgConsumption = 10;
-    
     if (prevFull && lastFull.mileage && prevFull.mileage) {
       const dist = lastFull.mileage - prevFull.mileage;
       if (dist > 0) {
@@ -773,45 +662,29 @@
         if (liters > 0) avgConsumption = (liters / dist) * 100;
       }
     }
-    
     const currentMileage = getCurrentMileage(car);
     const lastFullMileage = lastFull.mileage || 0;
     let currentLevel = tankSize;
-    
-    if (currentMileage > lastFullMileage) {
-      const consumed = ((currentMileage - lastFullMileage) * avgConsumption) / 100;
-      currentLevel -= consumed;
-    }
-    
+    if (currentMileage > lastFullMileage) currentLevel -= ((currentMileage - lastFullMileage) * avgConsumption) / 100;
     currentLevel = Math.max(0, Math.min(tankSize, currentLevel));
     return { level: currentLevel, percent: (currentLevel / tankSize) * 100, tankSize, avgConsumption };
   }
 
-  // === РЕНДЕР ===
   function renderApp() {
     const car = getCar();
     if (!car) return;
-    
     const info = CAR_DB[car.make] || CAR_DB['other'];
     document.getElementById('headerTitle').textContent = car.name;
     document.getElementById('currentCarName').textContent = `${info.name} ${car.model || ''}`;
-    document.getElementById('carInfoSub').textContent = 'Газ + Бензин';
-    
     const logo = document.getElementById('headerLogo');
-    logo.style.background = info.bg;
-    logo.style.color = info.fg;
-    logo.textContent = info.t;
-    
+    logo.style.background = info.bg; logo.style.color = info.fg; logo.textContent = info.t;
     const currentMileage = getCurrentMileage(car);
     document.getElementById('statMileage').innerHTML = `${currentMileage.toLocaleString('ru-RU')} <span>км</span>`;
-    
     const fuelData = calculateFuelLevel(car);
     document.getElementById('statConsumption').innerHTML = `${fuelData.avgConsumption.toFixed(1)} <span>л/100км</span>`;
     document.getElementById('statTankLevel').textContent = `В баке: ~${fuelData.level.toFixed(0)} л (${Math.round(fuelData.percent)}%)`;
-    
     const range = fuelData.avgConsumption > 0 ? Math.round((fuelData.level / fuelData.avgConsumption) * 100) : 0;
     document.getElementById('statRange').textContent = `Остаток: ~${range} км`;
-    
     renderEventsList();
   }
 
@@ -819,55 +692,20 @@
     const car = getCar();
     const list = document.getElementById('eventsList');
     const events = [...car.expenses].sort((a,b) => b.id - a.id).slice(0, 10);
-    
-    if (events.length === 0) {
-      list.innerHTML = '<div class="empty-state">Нет событий. Добавьте первую заправку!</div>';
-      return;
-    }
-    
+    if (events.length === 0) { list.innerHTML = '<div class="empty-state">Нет событий</div>'; return; }
     list.innerHTML = events.map(e => {
-      let icon = '⛽';
-      let type = 'petrol';
-      let title = '';
-      let details = '';
-      
+      let icon = '⛽', type = 'petrol', title = '', details = '';
       if (e.category === 'fuel') {
         const isGas = ['propane','methane'].includes(e.fuelType);
         type = isGas ? 'gas' : 'petrol';
         title = `${FUEL_TYPES[e.fuelType] || e.fuelType} - ${e.liters}л.`;
         details = e.isFullTank ? 'Полный бак' : '';
         if (e.mileage) details += (details ? ' • ' : '') + `${e.mileage} км`;
-        if (e.pricePerLiter) details += (details ? ' • ' : '') + `${e.pricePerLiter.toFixed(2)} ₽/л`;
-      } else if (e.category === 'service') {
-        type = 'service';
-        icon = '🔧';
-        title = e.description || 'Сервис';
-      } else if (e.category === 'wash') {
-        type = 'service';
-        icon = '🧽';
-        title = e.description || 'Мойка';
-      } else {
-        type = 'service';
-        icon = '📦';
-        title = e.description || 'Прочее';
-      }
-      
+      } else if (e.category === 'service') { type = 'service'; icon = '🔧'; title = e.description || 'Сервис'; }
+      else if (e.category === 'wash') { type = 'service'; icon = '🧽'; title = e.description || 'Мойка'; }
+      else { type = 'service'; icon = '📦'; title = e.description || 'Прочее'; }
       const date = new Date(e.date).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' });
-      
-      return `
-        <div class="event-item ${type}">
-          <div class="event-icon">${icon}</div>
-          <div class="event-content">
-            ${e.mileage ? `<div class="event-mileage">${e.mileage} км</div>` : ''}
-            <div class="event-title">${title}</div>
-            ${details ? `<div class="event-details">${details}</div>` : ''}
-          </div>
-          <div class="event-badges">
-            ${e.amount ? `<div class="event-badge">${Math.round(e.amount).toLocaleString('ru-RU')} ₽</div>` : ''}
-            <div class="event-date">${date}</div>
-          </div>
-        </div>
-      `;
+      return `<div class="event-item ${type}"><div class="event-icon">${icon}</div><div class="event-content">${e.mileage ? `<div class="event-mileage">${e.mileage} км</div>` : ''}<div class="event-title">${title}</div>${details ? `<div class="event-details">${details}</div>` : ''}</div><div class="event-badges">${e.amount ? `<div class="event-badge">${Math.round(e.amount).toLocaleString('ru-RU')} ₽</div>` : ''}<div class="event-date">${date}</div></div></div>`;
     }).join('');
   }
 
@@ -875,31 +713,13 @@
     const car = getCar();
     const list = document.getElementById('serviceList');
     const services = car.services || [];
-    
-    if (services.length === 0) {
-      list.innerHTML = '<div class="empty-state">Нет напоминаний. Нажмите "+ ДОБАВИТЬ"</div>';
-      return;
-    }
-    
+    if (services.length === 0) { list.innerHTML = '<div class="empty-state">Нет напоминаний</div>'; return; }
     const currentMileage = getCurrentMileage(car);
-    
     list.innerHTML = services.map(s => {
       const remaining = s.lastMileage + s.interval - currentMileage;
       const status = remaining <= 0 ? `Просрочено на ${Math.abs(remaining)} км` : `Осталось ${remaining} км`;
-      const statusColor = remaining <= 0 ? 'var(--danger)' : remaining < 1000 ? 'var(--warn)' : 'var(--accent-2)';
-      
-      return `
-        <div class="event-item service">
-          <div class="event-icon">🔧</div>
-          <div class="event-content">
-            <div class="event-title">${s.name}</div>
-            <div class="event-details">Интервал: ${s.interval.toLocaleString('ru-RU')} км</div>
-          </div>
-          <div class="event-badges">
-            <div class="event-badge" style="background:${statusColor}; color:white;">${status}</div>
-          </div>
-        </div>
-      `;
+      const color = remaining <= 0 ? 'var(--danger)' : remaining < 1000 ? 'var(--warn)' : 'var(--accent-2)';
+      return `<div class="event-item service"><div class="event-icon">🔧</div><div class="event-content"><div class="event-title">${s.name}</div><div class="event-details">Интервал: ${s.interval.toLocaleString('ru-RU')} км</div></div><div class="event-badges"><div class="event-badge" style="background:${color}; color:white;">${status}</div></div></div>`;
     }).join('');
   }
 
@@ -907,90 +727,261 @@
     const car = getCar();
     const list = document.getElementById('otherList');
     const others = car.expenses.filter(e => ['service','wash','other'].includes(e.category)).sort((a,b) => b.id - a.id);
-    
-    if (others.length === 0) {
-      list.innerHTML = '<div class="empty-state">Нет записей</div>';
-      return;
-    }
-    
+    if (others.length === 0) { list.innerHTML = '<div class="empty-state">Нет записей</div>'; return; }
     list.innerHTML = others.map(e => {
       const icon = e.category === 'service' ? '🔧' : e.category === 'wash' ? '🧽' : '📦';
       const date = new Date(e.date).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' });
-      
-      return `
-        <div class="event-item service">
-          <div class="event-icon">${icon}</div>
-          <div class="event-content">
-            <div class="event-title">${e.description || 'Без названия'}</div>
-          </div>
-          <div class="event-badges">
-            <div class="event-badge">${Math.round(e.amount).toLocaleString('ru-RU')} ₽</div>
-            <div class="event-date">${date}</div>
-          </div>
-        </div>
-      `;
+      return `<div class="event-item service"><div class="event-icon">${icon}</div><div class="event-content"><div class="event-title">${e.description || 'Без названия'}</div></div><div class="event-badges"><div class="event-badge">${Math.round(e.amount).toLocaleString('ru-RU')} ₽</div><div class="event-date">${date}</div></div></div>`;
     }).join('');
   }
 
-  function renderReminders() {
-    renderServiceList();
+  function renderReminders() { renderServiceList(); }
+
+  // === АНАЛИТИКА ===
+  function setAnalyticsPeriod(period, el) {
+    analyticsPeriod = period;
+    document.querySelectorAll('.analytics-filters .filter-chip[data-period]').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+    renderAnalytics();
+  }
+
+  function setAnalyticsFuel(fuel, el) {
+    analyticsFuel = fuel;
+    document.querySelectorAll('.analytics-filters .filter-chip[data-fuel]').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+    renderAnalytics();
+  }
+
+  function getFilteredExpenses(car) {
+    let expenses = [...car.expenses];
+    const now = new Date();
+    if (analyticsPeriod === 'month') {
+      const from = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0,10);
+      expenses = expenses.filter(e => e.date >= from);
+    } else if (analyticsPeriod === '3months') {
+      const from = new Date(now.getFullYear(), now.getMonth() - 3, 1).toISOString().slice(0,10);
+      expenses = expenses.filter(e => e.date >= from);
+    } else if (analyticsPeriod === 'year') {
+      const from = new Date(now.getFullYear() - 1, now.getMonth(), 1).toISOString().slice(0,10);
+      expenses = expenses.filter(e => e.date >= from);
+    }
+    if (analyticsFuel === 'petrol') expenses = expenses.filter(e => e.category !== 'fuel' || !['propane','methane'].includes(e.fuelType));
+    else if (analyticsFuel === 'gas') expenses = expenses.filter(e => e.category !== 'fuel' || ['propane','methane'].includes(e.fuelType));
+    return expenses;
   }
 
   function renderAnalytics() {
     const car = getCar();
-    const content = document.getElementById('analyticsContent');
-    const total = car.expenses.reduce((s,e) => s + e.amount, 0);
-    const fuelTotal = car.expenses.filter(e => e.category === 'fuel').reduce((s,e) => s + e.amount, 0);
-    const serviceTotal = car.expenses.filter(e => e.category === 'service').reduce((s,e) => s + e.amount, 0);
-    const washTotal = car.expenses.filter(e => e.category === 'wash').reduce((s,e) => s + e.amount, 0);
-    const fuelCount = car.expenses.filter(e => e.category === 'fuel').length;
-    
-    content.innerHTML = `
-      <div class="form-card" style="margin:0;">
-        <h2>💰 Обзор расходов</h2>
-        <div style="margin-bottom:20px; padding-bottom:16px; border-bottom:1px solid var(--border);">
-          <div style="font-size:12px; color:var(--text-secondary); margin-bottom:4px;">Всего потрачено</div>
-          <div style="font-size:36px; font-weight:700; color:var(--accent-2);">${total.toLocaleString('ru-RU')} ₽</div>
-        </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
-          <div>
-            <div style="font-size:12px; color:var(--text-secondary); margin-bottom:4px;">⛽ Топливо</div>
-            <div style="font-size:22px; font-weight:700;">${fuelTotal.toLocaleString('ru-RU')} ₽</div>
-            <div style="font-size:12px; color:var(--text-muted);">${fuelCount} заправок</div>
-          </div>
-          <div>
-            <div style="font-size:12px; color:var(--text-secondary); margin-bottom:4px;">🔧 Ремонт</div>
-            <div style="font-size:22px; font-weight:700;">${serviceTotal.toLocaleString('ru-RU')} ₽</div>
-          </div>
-          <div>
-            <div style="font-size:12px; color:var(--text-secondary); margin-bottom:4px;">🧽 Мойки</div>
-            <div style="font-size:22px; font-weight:700;">${washTotal.toLocaleString('ru-RU')} ₽</div>
-          </div>
-          <div>
-            <div style="font-size:12px; color:var(--text-secondary); margin-bottom:4px;">📦 Прочее</div>
-            <div style="font-size:22px; font-weight:700;">${(total - fuelTotal - serviceTotal - washTotal).toLocaleString('ru-RU')} ₽</div>
-          </div>
-        </div>
+    if (!car) return;
+
+    const expenses = getFilteredExpenses(car);
+    const fuelExpenses = expenses.filter(e => e.category === 'fuel');
+    const totalAmount = expenses.reduce((s,e) => s + e.amount, 0);
+    const fuelAmount = fuelExpenses.reduce((s,e) => s + e.amount, 0);
+    const totalLiters = fuelExpenses.reduce((s,e) => s + (e.liters || 0), 0);
+    const avgPrice = totalLiters > 0 ? fuelAmount / totalLiters : 0;
+
+    // Пробег за период
+    const mileages = expenses.map(e => e.mileage).filter(m => m);
+    const startMileage = mileages.length > 0 ? Math.min(...mileages) : (car.settings?.startMileage || 0);
+    const endMileage = mileages.length > 0 ? Math.max(...mileages) : startMileage;
+    const totalDistance = Math.max(0, endMileage - startMileage);
+
+    // Даты периода
+    const dates = expenses.map(e => new Date(e.date)).filter(d => !isNaN(d));
+    const minDate = dates.length > 0 ? new Date(Math.min(...dates)) : new Date();
+    const maxDate = dates.length > 0 ? new Date(Math.max(...dates)) : new Date();
+    const daysCount = Math.max(1, Math.ceil((maxDate - minDate) / (1000 * 60 * 60 * 24)) + 1);
+    const monthsCount = Math.max(1, (maxDate.getFullYear() - minDate.getFullYear()) * 12 + maxDate.getMonth() - minDate.getMonth() + 1);
+
+    const avgPerDay = totalAmount / daysCount;
+    const avgPerMonth = totalAmount / monthsCount;
+    const avgConsumption = totalDistance > 0 && totalLiters > 0 ? (totalLiters / totalDistance) * 100 : 0;
+
+    // Статистика
+    document.getElementById('analyticsStats').innerHTML = `
+      <div class="stat-card">
+        <div class="stat-card-label">💰 Всего потрачено</div>
+        <div class="stat-card-value">${Math.round(totalAmount).toLocaleString('ru-RU')} ₽</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-label">⛽ На топливо</div>
+        <div class="stat-card-value">${Math.round(fuelAmount).toLocaleString('ru-RU')} ₽</div>
+        <div class="stat-card-sub">${fuelExpenses.length} заправок</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-label">📊 Средний расход</div>
+        <div class="stat-card-value">${avgConsumption > 0 ? avgConsumption.toFixed(1) : '—'} <span style="font-size:14px;">л/100км</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-label">🛣️ Пройдено</div>
+        <div class="stat-card-value">${totalDistance.toLocaleString('ru-RU')} <span style="font-size:14px;">км</span></div>
       </div>
     `;
+
+    // Summary row
+    document.getElementById('analyticsSummary').innerHTML = `
+      <div class="summary-item">
+        <div class="summary-item-value">${Math.round(avgPerDay).toLocaleString('ru-RU')} ₽</div>
+        <div class="summary-item-label">В день</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-item-value">${Math.round(avgPerMonth).toLocaleString('ru-RU')} ₽</div>
+        <div class="summary-item-label">В месяц</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-item-value">${totalLiters.toFixed(0)} л</div>
+        <div class="summary-item-label">Всего литров</div>
+      </div>
+    `;
+
+    // === ГРАФИК РАСХОДА ПО ЗАПРАВКАМ ===
+    const fullFuels = fuelExpenses.filter(e => e.isFullTank && e.mileage).sort((a,b) => a.mileage - b.mileage);
+    const consumptionData = [];
+    for (let i = 1; i < fullFuels.length; i++) {
+      const prev = fullFuels[i-1];
+      const curr = fullFuels[i];
+      const dist = curr.mileage - prev.mileage;
+      if (dist > 0) {
+        const between = fuelExpenses.filter(f => (f.mileage || 0) > prev.mileage && (f.mileage || 0) <= curr.mileage);
+        const liters = between.reduce((s,f) => s + (f.liters || 0), 0);
+        consumptionData.push({ date: curr.date, consumption: (liters / dist) * 100, mileage: curr.mileage });
+      }
+    }
+
+    if (charts.consumption) charts.consumption.destroy();
+    if (consumptionData.length > 0) {
+      const ctx = document.getElementById('consumptionChart').getContext('2d');
+      charts.consumption = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: consumptionData.map(d => d.date.slice(5)),
+          datasets: [{
+            label: 'л/100км',
+            data: consumptionData.map(d => d.consumption),
+            borderColor: '#4fc3f7',
+            backgroundColor: 'rgba(79, 195, 247, 0.1)',
+            borderWidth: 2,
+            fill: true,
+            tension: 0.3,
+            pointRadius: 4,
+            pointBackgroundColor: '#4fc3f7'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: '#9e9e9e', maxTicksLimit: 8 }, grid: { color: '#333' } },
+            y: { ticks: { color: '#9e9e9e' }, grid: { color: '#333' }, beginAtZero: true }
+          }
+        }
+      });
+    } else {
+      document.getElementById('consumptionChart').parentElement.innerHTML = '<div class="empty-state">Нужно минимум 2 полные заправки</div>';
+    }
+
+    // === КРУГОВАЯ ДИАГРАММА ===
+    const byCategory = {};
+    expenses.forEach(e => {
+      const key = e.category === 'fuel' ? (['propane','methane'].includes(e.fuelType) ? 'Газ' : 'Бензин') : (e.category === 'service' ? 'Ремонт' : e.category === 'wash' ? 'Мойка' : 'Прочее');
+      byCategory[key] = (byCategory[key] || 0) + e.amount;
+    });
+    const pieColors = { 'Бензин': '#ffb74d', 'Газ': '#4dd0e1', 'Ремонт': '#ab47bc', 'Мойка': '#66bb6a', 'Прочее': '#757575' };
+
+    if (charts.pie) charts.pie.destroy();
+    const pieCtx = document.getElementById('pieChart').getContext('2d');
+    charts.pie = new Chart(pieCtx, {
+      type: 'doughnut',
+      data: {
+        labels: Object.keys(byCategory),
+        datasets: [{
+          data: Object.values(byCategory),
+          backgroundColor: Object.keys(byCategory).map(k => pieColors[k] || '#757575'),
+          borderWidth: 0
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'right', labels: { color: '#fff', padding: 12, usePointStyle: true } }
+        }
+      }
+    });
+
+    // === ПРОБЕГ ПО МЕСЯЦАМ ===
+    const byMonth = {};
+    expenses.forEach(e => {
+      const m = e.date.slice(0, 7);
+      if (!byMonth[m]) byMonth[m] = { amount: 0, fuel: 0 };
+      byMonth[m].amount += e.amount;
+      if (e.category === 'fuel') byMonth[m].fuel += e.amount;
+    });
+    const months = Object.keys(byMonth).sort();
+
+    if (charts.monthly) charts.monthly.destroy();
+    const monthCtx = document.getElementById('monthlyChart').getContext('2d');
+    charts.monthly = new Chart(monthCtx, {
+      type: 'bar',
+      data: {
+        labels: months.map(m => { const [y,mo] = m.split('-'); return `${mo}.${y.slice(2)}`; }),
+        datasets: [
+          { label: 'Всего ₽', data: months.map(m => byMonth[m].amount), backgroundColor: '#4fc3f7', borderRadius: 4 },
+          { label: 'Топливо ₽', data: months.map(m => byMonth[m].fuel), backgroundColor: '#ffb74d', borderRadius: 4 }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: '#fff' } } },
+        scales: {
+          x: { ticks: { color: '#9e9e9e' }, grid: { color: '#333' } },
+          y: { ticks: { color: '#9e9e9e', callback: v => v >= 1000 ? (v/1000)+'k' : v }, grid: { color: '#333' } }
+        }
+      }
+    });
+
+    // === ТРЕНД РАСХОДА ===
+    if (charts.trend) charts.trend.destroy();
+    if (consumptionData.length >= 2) {
+      const trendCtx = document.getElementById('trendChart').getContext('2d');
+      const avg = consumptionData.reduce((s,d) => s + d.consumption, 0) / consumptionData.length;
+      charts.trend = new Chart(trendCtx, {
+        type: 'line',
+        data: {
+          labels: consumptionData.map(d => d.date.slice(5)),
+          datasets: [
+            { label: 'Расход', data: consumptionData.map(d => d.consumption), borderColor: '#66bb6a', backgroundColor: 'rgba(102,187,106,0.1)', borderWidth: 2, fill: true, tension: 0.3 },
+            { label: 'Средний', data: consumptionData.map(() => avg), borderColor: '#ef5350', borderWidth: 1, borderDash: [5,5], pointRadius: 0, fill: false }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: '#fff' } } },
+          scales: {
+            x: { ticks: { color: '#9e9e9e', maxTicksLimit: 8 }, grid: { color: '#333' } },
+            y: { ticks: { color: '#9e9e9e' }, grid: { color: '#333' } }
+          }
+        }
+      });
+    } else {
+      document.getElementById('trendChart').parentElement.innerHTML = '<div class="empty-state">Недостаточно данных</div>';
+    }
   }
 
   function openAddServiceModal() {
     document.getElementById('dropdownMenu').classList.remove('show');
     document.getElementById('addServiceModal').classList.add('active');
   }
-
-  function closeAddServiceModal() {
-    document.getElementById('addServiceModal').classList.remove('active');
-  }
-
+  function closeAddServiceModal() { document.getElementById('addServiceModal').classList.remove('active'); }
   function saveNewService() {
     const name = document.getElementById('newServiceName').value.trim();
     const interval = parseInt(document.getElementById('newServiceInterval').value) || 10000;
     const lastMileage = parseInt(document.getElementById('newServiceLastMileage').value) || 0;
-    
     if (!name) return alert('Введите название!');
-    
     const car = getCar();
     if (!car.services) car.services = [];
     car.services.push({ id: Date.now().toString(), name, interval, lastMileage });
@@ -999,24 +990,17 @@
     document.getElementById('newServiceName').value = '';
     document.getElementById('newServiceInterval').value = '';
     document.getElementById('newServiceLastMileage').value = '';
-    showToast('✅ Напоминание добавлено', 'var(--accent-2)');
+    showToast('✅ Напоминание добавлено');
   }
 
-  function showAllEvents() {
-    switchView('analytics', document.querySelectorAll('.nav-item')[2]);
-  }
-
+  function showAllEvents() { switchView('analytics', document.querySelectorAll('.nav-item')[2]); }
   function showNotifications() {
     const car = getCar();
     const services = car.services || [];
     const currentMileage = getCurrentMileage(car);
     const urgent = services.filter(s => s.lastMileage + s.interval - currentMileage <= 0);
-    
-    if (urgent.length > 0) {
-      alert(`⚠️ Просрочено ${urgent.length} ТО:\n` + urgent.map(s => '• ' + s.name).join('\n'));
-    } else {
-      alert('✅ Всё в порядке! Нет просроченных ТО.');
-    }
+    if (urgent.length > 0) alert(`⚠️ Просрочено ${urgent.length} ТО:\n` + urgent.map(s => '• ' + s.name).join('\n'));
+    else alert('✅ Всё в порядке!');
   }
 
   init();
