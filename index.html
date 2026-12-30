@@ -68,7 +68,6 @@
   .section-title { font-size:16px; font-weight:600; }
   .section-btn { background:transparent; border:1px solid var(--text-secondary); color:var(--text-secondary); padding:6px 14px; border-radius:20px; font-size:12px; font-weight:600; cursor:pointer; width:auto; margin:0; }
 
-  /* === СОБЫТИЯ === */
   .events-list { background:var(--bg); }
   .event-item { display:flex; align-items:flex-start; gap:12px; padding:14px 16px; background:var(--card); border-bottom:1px solid var(--border); position:relative; cursor:pointer; transition:background 0.2s; }
   .event-item:hover { background:var(--card-2); }
@@ -103,7 +102,6 @@
   .event-action-btn.edit { background:var(--accent); color:#000; }
   .event-action-btn.delete { background:var(--danger); color:white; }
 
-  /* === НАПОМИНАНИЯ В НОВОМ СТИЛЕ === */
   .reminder-item { background:var(--card); border-bottom:1px solid var(--border); padding:16px; position:relative; }
   .reminder-item::before { content:''; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--border); }
   .reminder-item.urgent::before { background:var(--warn); }
@@ -133,7 +131,9 @@
   .form-group input, .form-group select { width:100%; padding:12px; background:var(--card-2); border:1px solid var(--border); border-radius:8px; color:var(--text); font-size:16px; font-family:inherit; }
   .form-group input:focus, .form-group select:focus { outline:none; border-color:var(--accent); }
   .btn-primary { width:100%; background:var(--accent); color:#000; border:none; padding:14px; border-radius:8px; font-size:16px; font-weight:600; cursor:pointer; margin-top:12px; }
+  .btn-primary:active { opacity:0.8; }
   .btn-secondary { background:var(--card-2); color:var(--text); border:1px solid var(--border); }
+  .btn-mileage { background:var(--accent-2); color:#000; margin-top:8px; }
 
   .modal-overlay { position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.8); display:none; align-items:center; justify-content:center; z-index:1000; padding:20px; }
   .modal-overlay.active { display:flex; }
@@ -193,6 +193,7 @@
   <div class="app-header">
     <div class="app-header-title" id="headerTitle">Моя машина</div>
     <div style="display:flex; gap:8px;">
+      <button class="icon-btn" onclick="recordMileage()" title="Записать пробег">📍</button>
       <button class="icon-btn" onclick="showNotifications()">🔔</button>
       <button class="icon-btn" onclick="toggleDropdown()">⋮</button>
       <div class="dropdown-menu" id="dropdownMenu">
@@ -286,6 +287,8 @@
       <div class="form-group"><label>Описание</label><input type="text" id="description" placeholder="Опц."></div>
       <button type="submit" class="btn-primary">Сохранить</button>
     </form>
+    <!-- КНОПКА ЗАПИСИ ПРОБЕГА -->
+    <button class="btn-primary btn-mileage" onclick="recordMileage()">📍 Записать промежуточный пробег</button>
   </div>
 </div>
 
@@ -488,6 +491,24 @@
     const menu = document.getElementById('dropdownMenu');
     if (!e.target.closest('.icon-btn') && !e.target.closest('.dropdown-menu')) menu.classList.remove('show');
   });
+
+  // === ЗАПИСЬ ПРОБЕГА ===
+  function recordMileage() {
+    const car = getCar();
+    const currentMileage = getCurrentMileage(car);
+    const mileage = prompt(`Введите текущий пробег (км):\n(Последний известный: ${currentMileage} км)`, currentMileage);
+    if (mileage && !isNaN(mileage) && parseFloat(mileage) > 0) {
+      if (!car.mileageRecords) car.mileageRecords = [];
+      car.mileageRecords.push({ 
+        id: Date.now(), 
+        mileage: parseFloat(mileage), 
+        date: new Date().toISOString().slice(0, 10) 
+      });
+      saveDB();
+      renderApp();
+      showToast(`📍 Пробег записан: ${parseFloat(mileage).toLocaleString('ru-RU')} км`);
+    }
+  }
 
   function exportToFile() {
     toggleDropdown();
@@ -772,7 +793,6 @@
     renderEventsList();
   }
 
-  // === РЕДАКТИРОВАНИЕ СОБЫТИЙ ===
   function openEditEvent(eventId) {
     event.stopPropagation();
     const car = getCar();
@@ -931,7 +951,6 @@
     list.innerHTML = html;
   }
 
-  // === НАПОМИНАНИЯ В НОВОМ СТИЛЕ ===
   function renderReminders() {
     const car = getCar();
     const list = document.getElementById('remindersList');
